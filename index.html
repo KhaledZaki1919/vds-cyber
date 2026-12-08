@@ -490,6 +490,45 @@ html.lg-on .faq details[open].lg,html.lg-on .lg:hover{background:linear-gradient
 html.lg-on .plan::after,html.lg-on .feat::after,html.lg-on .stat::after,html.lg-on .step::after,html.lg-on .cta::after,html.lg-on form::after{opacity:.6}
 html.lg-on .field input,html.lg-on .field select{background-color:rgba(255,255,255,.7)}
 
+
+/* ---------- plan filters ---------- */
+.filters{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:16px 28px;margin:0 auto 36px}
+.fgroup{display:flex;flex-direction:column;align-items:center;gap:8px}
+.flabel{font-size:12.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.07em}
+.filters .toggle{margin:0}
+.toggle button:not([aria-pressed="true"]):hover{background:rgba(26,107,222,.08);color:var(--blue)}
+.fmeta{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:14px;color:var(--ink-2);font-weight:600;font-size:15px;min-height:44px}
+.freset{border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px;cursor:pointer}
+.plans{display:flex;flex-wrap:wrap;justify-content:center}
+.plans .plan{flex:1 1 240px;max-width:300px}
+.plan[hidden]{display:none}
+.plan.pin{animation:pin .5s var(--ease)}
+@keyframes pin{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@media (max-width:600px){.plans .plan{max-width:none}.toggle button{padding:0 14px}}
+
+/* ---------- circle cursor ---------- */
+.cursor{position:fixed;left:0;top:0;width:32px;height:32px;margin:-16px 0 0 -16px;pointer-events:none;z-index:9999;opacity:0;transition:opacity .3s;will-change:transform}
+.cursor.on{opacity:1}
+.cursor i{display:block;width:100%;height:100%;border-radius:50%;border:1.5px solid #1A6BDE;background:rgba(26,107,222,.08);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 4px 12px -4px rgba(26,107,222,.5);transition:transform .6s cubic-bezier(.16,1,.3,1),background .4s,border-color .4s}
+.cursor.big i{transform:scale(2.5);background:rgba(26,107,222,.10);border-width:1px}
+.cursor.inv i{border-color:#fff;background:rgba(255,255,255,.18)}
+.cursor.down i{transform:scale(.8)}
+.cursor.big.down i{transform:scale(2.2)}
+html.cur,html.cur *{cursor:none!important}
+
+
+/* ---------- PERFORMANCE: calm background, cheap surfaces, smaller cursor ---------- */
+.bgfx i{animation:none!important}
+.float{animation:none}
+.badge,.float,.plan,.feat,.step,.faq details,.cta,.ccard,form,.pay li,.mnav,.btn-ghost,.btn-primary,.site,.cap div,.infra,.burger{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.float,.plan,.feat,.step,.faq details,.ccard,form{background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.74))}
+.plan.pop{background:linear-gradient(160deg,rgba(222,235,255,.96),rgba(255,255,255,.86))}
+.btn-ghost{background:rgba(255,255,255,.82)}
+.plan,.feat,.stat,.step,.ccard{will-change:auto}
+.cursor{width:20px;height:20px;margin:-10px 0 0 -10px}
+.cursor.big i{transform:scale(2.2)}
+.cursor.big.down i{transform:scale(1.9)}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
@@ -499,6 +538,7 @@ html.lg-on .field input,html.lg-on .field select{background-color:rgba(255,255,2
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="cursor" aria-hidden="true"><i></i></div>
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
 <div id="loader" aria-hidden="true">
@@ -621,24 +661,28 @@ html.lg-on .field input,html.lg-on .field select{background-color:rgba(255,255,2
 <section class="sec" id="plans" aria-labelledby="h-plans">
   <div class="wrap">
     <div class="head rv"><span class="eyebrow">Plans</span><h2 id="h-plans">Pick a server that <span class="hl">fits your work</span></h2><p>Dedicated vCPU on VDS, shared vCPU on VPS. Choose the resources in the configurator, pay, and upgrade from your dashboard whenever you need more.</p></div>
-    <div class="toggle-wrap rv"><div class="toggle" role="group" aria-label="Filter plans by operating system"><button type="button" aria-pressed="true" data-os="all">All plans</button><button type="button" aria-pressed="false" data-os="linux">Linux</button><button type="button" aria-pressed="false" data-os="windows">Windows</button></div></div>
+    <div class="filters rv" role="search" aria-label="Filter plans">
+      <div class="fgroup"><span class="flabel" id="fl-type">Server type</span><div class="toggle" role="group" aria-labelledby="fl-type" data-key="type"><button type="button" aria-pressed="true" data-v="all">All</button><button type="button" aria-pressed="false" data-v="vds">Dedicated (VDS)</button><button type="button" aria-pressed="false" data-v="vps">Shared (VPS)</button></div></div>
+      <div class="fgroup"><span class="flabel" id="fl-os">Operating system</span><div class="toggle" role="group" aria-labelledby="fl-os" data-key="os"><button type="button" aria-pressed="true" data-v="all">All</button><button type="button" aria-pressed="false" data-v="linux">Linux</button><button type="button" aria-pressed="false" data-v="windows">Windows</button></div></div>
+      <div class="fmeta"><p id="fcount" aria-live="polite">Showing all 4 plans</p><button type="button" class="freset" id="freset" hidden>Reset filters</button></div>
+    </div>
     <div class="plans">
-      <article class="plan pop rv" data-os="linux"><span class="tagp">Most popular</span>
+      <article class="plan pop rv" data-os="linux" data-type="vds"><span class="tagp">Most popular</span>
         <div class="os"><span class="ic t-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 4 4-4 4M11 16h8"/></svg></span><div><p class="kind">VDS · Linux</p><h3>Dedicated vCPU Linux</h3></div></div>
         <p class="cores">Reserved cores, only for you</p>
         <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Full root access</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Guaranteed RAM</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Enterprise SSD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Dedicated IP over $45 / month</li></ul>
         <a class="btn btn-primary" href="#contact" data-plan="Dedicated vCPU · Linux">Configure</a></article>
-      <article class="plan rv" style="--i:1" data-os="windows">
+      <article class="plan rv" style="--i:1" data-os="windows" data-type="vds">
         <div class="os"><span class="ic t-sky" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></span><div><p class="kind">VDS · Windows</p><h3>Dedicated vCPU Windows</h3></div></div>
         <p class="cores">Reserved cores, only for you</p>
         <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Administrator RDP</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Guaranteed RAM</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Enterprise SSD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Dedicated IP over $45 / month</li></ul>
         <a class="btn btn-ghost" href="#contact" data-plan="Dedicated vCPU · Windows">Configure</a></article>
-      <article class="plan rv" style="--i:2" data-os="linux">
+      <article class="plan rv" style="--i:2" data-os="linux" data-type="vps">
         <div class="os"><span class="ic t-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 4 4-4 4M11 16h8"/></svg></span><div><p class="kind">VPS · Linux</p><h3>Shared vCPU Linux</h3></div></div>
         <p class="cores">Shared cores, lower cost</p>
         <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Full root access</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Enterprise SSD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Billed in EGP or USD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Dedicated IP over $45 / month</li></ul>
         <a class="btn btn-ghost" href="#contact" data-plan="Shared vCPU · Linux">Configure</a></article>
-      <article class="plan rv" style="--i:3" data-os="windows">
+      <article class="plan rv" style="--i:3" data-os="windows" data-type="vps">
         <div class="os"><span class="ic t-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></span><div><p class="kind">VPS · Windows</p><h3>Shared vCPU Windows</h3></div></div>
         <p class="cores">Shared cores, lower cost</p>
         <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Administrator RDP</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Enterprise SSD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Billed in EGP or USD</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3 3L15 6.5"/></svg>Dedicated IP over $45 / month</li></ul>
@@ -859,10 +903,21 @@ if (!reduce) addEventListener('pointermove', e => {
 }, {passive: true});
 
 /* plan filter */
-$$('.toggle button').forEach(b => b.addEventListener('click', () => {
-  $$('.toggle button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $$('.plan').forEach(p => { p.hidden = b.dataset.os !== 'all' && p.dataset.os !== b.dataset.os; });
-}));
+const F = {type: 'all', os: 'all'}, plans = $$('.plan'), fcount = $('#fcount'), freset = $('#freset');
+const applyF = () => {
+  let n = 0;
+  plans.forEach(p => {
+    const show = (F.type === 'all' || p.dataset.type === F.type) && (F.os === 'all' || p.dataset.os === F.os);
+    if (show && p.hidden) { p.hidden = false; p.classList.remove('pin'); void p.offsetWidth; if (!reduce) p.classList.add('pin'); }
+    else p.hidden = !show;
+    n += show;
+  });
+  fcount.textContent = n === plans.length ? 'Showing all ' + n + ' plans' : 'Showing ' + n + ' of ' + plans.length + ' plans';
+  freset.hidden = F.type === 'all' && F.os === 'all';
+  $$('.filters .toggle').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === F[g.dataset.key])));
+};
+$$('.filters .toggle').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; F[g.dataset.key] = b.dataset.v; applyF(); }));
+freset.addEventListener('click', () => { F.type = F.os = 'all'; applyF(); });
 
 /* plan links preselect the form */
 const sel = $('#f-int');
@@ -905,6 +960,28 @@ form.addEventListener('submit', e => {
 }
 
 
+
+/* ================= circle cursor ================= */
+{
+  const cur = document.querySelector('.cursor');
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.documentElement.classList.add('cur');
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y, raf = 0;
+    const tick = () => { cx += (x - cx) * (RM ? 1 : .38); cy += (y - cy) * (RM ? 1 : .38); cur.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)'; raf = Math.abs(x - cx) + Math.abs(y - cy) > .1 ? requestAnimationFrame(tick) : 0; };
+    addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; cur.classList.add('on'); if (!raf) raf = requestAnimationFrame(tick); }, {passive: true});
+    document.addEventListener('pointerleave', () => cur.classList.remove('on'));
+    addEventListener('blur', () => cur.classList.remove('on'));
+    addEventListener('pointerdown', () => cur.classList.add('down'));
+    addEventListener('pointerup', () => cur.classList.remove('down'));
+    document.addEventListener('pointerover', e => {
+      const t = e.target;
+      cur.classList.toggle('big', !!t.closest('a,button,summary,select,label,input'));
+      cur.classList.toggle('inv', !!t.closest('.infra,footer,.topbar,.btn-primary,.toggle button[aria-pressed="true"],.step .n'));
+    });
+  }
+}
+
 /* ================= LIQUID GLASS refraction =================
    Displacement-map technique adapted from nikdelvin/liquid-glass
    (MIT License, Copyright (c) 2025 Nikita Stadnik). */
@@ -930,10 +1007,7 @@ form.addEventListener('submit', e => {
 
     // [selector, depth, strength, blur, chromatic aberration]
     const SPEC = [
-      ['.nav .wrap', 12, 90, 1.5, 2], ['.float', 10, 80, 1, 2], ['.badge', 8, 60, 1, 1],
-      ['.stat', 12, 90, 2, 2], ['.toggle', 8, 60, 1, 1], ['.plan', 14, 110, 3, 2],
-      ['.feat', 12, 90, 3, 2], ['.step', 12, 90, 3, 2],
-      ['.cta', 14, 100, 3, 2], ['.ccard', 10, 80, 2, 1.5], ['#lead', 16, 110, 4, 2]
+      ['.nav .wrap', 12, 90, 1.5, 2], ['.stat', 12, 90, 2, 2], ['.toggle', 8, 60, 1, 1]
     ];
     const draw = (el, [ , d, s, b, ca]) => {
       const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
@@ -1209,7 +1283,7 @@ form.addEventListener('submit', e => {
     flash = 1;
   }
   function size(){
-    dpr = Math.min(2, devicePixelRatio || 1); W = hero.clientWidth; H = hero.clientHeight;
+    dpr = 1; W = hero.clientWidth; H = hero.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); regen();
   }
   function path(pts, jit){
@@ -1239,7 +1313,7 @@ form.addEventListener('submit', e => {
   function frame(t){
     if (!visible) { running = false; return; }
     if (t > next) { regen(); next = t + 1800 + Math.random() * 2600; }
-    draw(t); requestAnimationFrame(frame);
+    if (t - (frame.last || 0) > 33) { frame.last = t; draw(t); } requestAnimationFrame(frame);
   }
   addEventListener('resize', size);
   size();
